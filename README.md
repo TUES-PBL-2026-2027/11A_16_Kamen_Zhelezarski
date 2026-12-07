@@ -6,6 +6,8 @@
 
 **Фаза 1 · Планиране**　 [План за предаване (PDF)](output/pdf/ECHO-12-Plan.pdf) · [Концепция](docs/concept.md) · [Архитектурни решения](docs/architecture.md)
 
+**Фаза 1 · Моделиране**　 [E/R модел за предаване (PDF)](output/pdf/ECHO-12-Data-Model.pdf) · [Диаграма и схема в GitHub](docs/database/README.md)
+
 ![Два времеви цикъла в една стая. При първия играчът стъпва върху плоча. При втория ехото държи плочата, докато играчът минава през отворената врата.](docs/assets/first-and-second-cycle.png)
 
 ## Как се играе
