@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 /** What the player can do. Keeps the games in progress in memory and the completed rooms in storage. */
 public class GameService {
 
-    private static final int MAX_SESSIONS = 500;
+    static final int MAX_SESSIONS = 500;
 
     private final RoomRepository rooms;
     private final ProgressRepository progress;

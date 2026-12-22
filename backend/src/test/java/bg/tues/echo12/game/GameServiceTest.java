@@ -44,6 +44,18 @@ class GameServiceTest {
         assertThatThrownBy(() -> service.startCycle(UUID.randomUUID())).isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void forgetsTheOldestGameWhenThereAreTooMany() {
+        UUID oldest = service.enterRoom(ROOM.id());
+        UUID second = service.enterRoom(ROOM.id());
+        for (int game = 2; game <= GameService.MAX_SESSIONS; game++) {
+            service.enterRoom(ROOM.id());
+        }
+
+        assertThatThrownBy(() -> service.startCycle(oldest)).isInstanceOf(NotFoundException.class);
+        assertThat(service.startCycle(second).step()).isZero();
+    }
+
     private static class SingleRoom implements RoomRepository {
 
         @Override
