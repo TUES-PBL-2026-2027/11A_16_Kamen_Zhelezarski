@@ -1,8 +1,13 @@
 package bg.tues.echo12.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.sql.Connection;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +20,9 @@ class RoomApiTest {
 
     @Autowired
     private MockMvc api;
+
+    @Autowired
+    private DataSource connections;
 
     @Test
     void listsAllRoomsInPlayingOrder() throws Exception {
@@ -31,6 +39,15 @@ class RoomApiTest {
                 .andExpect(jsonPath("$.width").value(10))
                 .andExpect(jsonPath("$.hintCount").value(3))
                 .andExpect(jsonPath("$.hints").doesNotExist());
+    }
+
+    /** The tests have two connections. If a room needed both, a few open lobbies would block each other. */
+    @Test
+    void readsARoomThroughOneConnection() throws Exception {
+        try (Connection busy = connections.getConnection()) {
+            api.perform(get("/api/rooms/1")).andExpect(status().isOk());
+            assertThat(busy.isValid(1)).isTrue();
+        }
     }
 
     @Test

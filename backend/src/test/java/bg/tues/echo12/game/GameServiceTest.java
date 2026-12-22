@@ -19,7 +19,7 @@ class GameServiceTest {
 
     @Test
     void solvingARoomSavesTheProgress() {
-        UUID game = service.enterRoom(ROOM.id());
+        UUID game = service.enterRoom(ROOM.id()).id();
 
         service.step(game, TestRooms.command('R'));
         assertThat(completedRooms).isEmpty();
@@ -30,8 +30,8 @@ class GameServiceTest {
 
     @Test
     void twoGamesInTheSameRoomAreIndependent() {
-        UUID first = service.enterRoom(ROOM.id());
-        UUID second = service.enterRoom(ROOM.id());
+        UUID first = service.enterRoom(ROOM.id()).id();
+        UUID second = service.enterRoom(ROOM.id()).id();
 
         service.step(first, TestRooms.command('R'));
 
@@ -45,15 +45,16 @@ class GameServiceTest {
     }
 
     @Test
-    void forgetsTheOldestGameWhenThereAreTooMany() {
-        UUID oldest = service.enterRoom(ROOM.id());
-        UUID second = service.enterRoom(ROOM.id());
+    void forgetsTheGameThatWasLeftLongestAgo() {
+        UUID played = service.enterRoom(ROOM.id()).id();
+        UUID abandoned = service.enterRoom(ROOM.id()).id();
+        service.step(played, TestRooms.command('.'));
         for (int game = 2; game <= GameService.MAX_SESSIONS; game++) {
             service.enterRoom(ROOM.id());
         }
 
-        assertThatThrownBy(() -> service.startCycle(oldest)).isInstanceOf(NotFoundException.class);
-        assertThat(service.startCycle(second).step()).isZero();
+        assertThat(service.step(played, TestRooms.command('.')).step()).isEqualTo(2);
+        assertThatThrownBy(() -> service.startCycle(abandoned)).isInstanceOf(NotFoundException.class);
     }
 
     private static class SingleRoom implements RoomRepository {

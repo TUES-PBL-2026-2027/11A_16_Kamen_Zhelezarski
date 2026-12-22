@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import bg.tues.echo12.game.CycleSnapshot;
 import bg.tues.echo12.game.GameService;
+import bg.tues.echo12.game.NewGame;
 
 @RestController
 @RequestMapping("/api")
@@ -27,8 +28,7 @@ class GameController {
     @PostMapping("/rooms/{roomId}/games")
     @ResponseStatus(HttpStatus.CREATED)
     NewGame enterRoom(@PathVariable int roomId) {
-        UUID gameId = game.enterRoom(roomId);
-        return new NewGame(gameId, game.startCycle(gameId));
+        return game.enterRoom(roomId);
     }
 
     @PostMapping("/games/{gameId}/steps/{key}")
@@ -54,8 +54,5 @@ class GameController {
     @DeleteMapping("/games/{gameId}/echoes/{index}")
     CycleSnapshot removeEcho(@PathVariable UUID gameId, @PathVariable int index) {
         return game.removeEcho(gameId, index);
-    }
-
-    record NewGame(UUID id, CycleSnapshot cycle) {
     }
 }

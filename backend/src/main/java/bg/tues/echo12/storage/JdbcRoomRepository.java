@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import bg.tues.echo12.game.MechanismLink;
 import bg.tues.echo12.game.ObjectKind;
@@ -35,7 +36,9 @@ class JdbcRoomRepository implements RoomRepository {
                 """).query(RoomSummary.class).list();
     }
 
+    /** One transaction, so that the four queries share one connection and see the same moment of the database. */
     @Override
+    @Transactional(readOnly = true)
     public Optional<Room> findById(int roomId) {
         return jdbc.sql("SELECT * FROM rooms WHERE room_id = ?")
                 .param(roomId)

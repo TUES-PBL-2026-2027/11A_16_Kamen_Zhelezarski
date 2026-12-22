@@ -13,7 +13,8 @@ public class GameService {
 
     private final RoomRepository rooms;
     private final ProgressRepository progress;
-    private final Map<UUID, GameSession> sessions = new LinkedHashMap<>() {
+    /** Ordered by last use. When there are too many games, the one that was left longest ago is forgotten. */
+    private final Map<UUID, GameSession> sessions = new LinkedHashMap<>(16, 0.75f, true) {
         private static final long serialVersionUID = 1L;
 
         @Override
@@ -35,10 +36,11 @@ public class GameService {
         return rooms.findById(roomId).orElseThrow(() -> new NotFoundException("There is no room " + roomId));
     }
 
-    public synchronized UUID enterRoom(int roomId) {
+    public synchronized NewGame enterRoom(int roomId) {
         UUID sessionId = UUID.randomUUID();
-        sessions.put(sessionId, new GameSession(room(roomId)));
-        return sessionId;
+        GameSession session = new GameSession(room(roomId));
+        sessions.put(sessionId, session);
+        return new NewGame(sessionId, session.snapshot());
     }
 
     public CycleSnapshot step(UUID sessionId, GameCommand command) {

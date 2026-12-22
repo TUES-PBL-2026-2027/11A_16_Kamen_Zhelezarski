@@ -51,6 +51,16 @@ class GameApiTest {
     }
 
     @Test
+    void newCycleStartsFromTheBeginning() throws Exception {
+        String game = enterFirstRoom();
+        press(game, "UP");
+
+        api.perform(post(game + "/cycles"))
+                .andExpect(jsonPath("$.step").value(0))
+                .andExpect(jsonPath("$.heroes[0].y").value(2));
+    }
+
+    @Test
     void rejectsUnknownKeysAndGames() throws Exception {
         String game = enterFirstRoom();
 

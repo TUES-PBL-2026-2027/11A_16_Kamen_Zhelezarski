@@ -15,6 +15,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.zaxxer.hikari.HikariDataSource;
+
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 /** Starts the whole backend against a temporary PostgreSQL with the real schema and rooms. */
@@ -36,7 +38,11 @@ public @interface DatabaseTest {
 
         @Bean
         DataSource dataSource(EmbeddedPostgres postgres) {
-            return postgres.getPostgresDatabase();
+            HikariDataSource connections = new HikariDataSource();
+            connections.setDataSource(postgres.getPostgresDatabase());
+            connections.setMaximumPoolSize(2);
+            connections.setConnectionTimeout(3000);
+            return connections;
         }
     }
 }

@@ -25,10 +25,21 @@ class RoomStateTest {
 
         play(state, "L...", ".RR.");
         assertThat(state.heroes().get(1)).isEqualTo(new Position(3, 0));
-        assertThat(isDoorOpen(room, state)).isTrue();
+        assertThat(isOpen(room, state)).isTrue();
 
         play(state, "R", ".");
-        assertThat(isDoorOpen(room, state)).isFalse();
+        assertThat(isOpen(room, state)).isFalse();
+    }
+
+    @Test
+    void doorReactsAfterEveryoneHasActed() {
+        RoomState state = new RoomState(TestRooms.room(1, "a@AX", "aA"), 2);
+
+        play(state, "L", "R");
+        assertThat(state.heroes().get(1)).isEqualTo(new Position(1, 0));
+
+        play(state, "R", "R");
+        assertThat(state.heroes().get(1)).isEqualTo(new Position(2, 0));
     }
 
     @Test
@@ -58,11 +69,11 @@ class RoomStateTest {
 
         RoomState onePlate = new RoomState(room, 2);
         play(onePlate, "L", ".");
-        assertThat(isDoorOpen(room, onePlate)).isFalse();
+        assertThat(isOpen(room, onePlate)).isFalse();
 
         RoomState bothPlates = new RoomState(room, 2);
         play(bothPlates, "L", "R");
-        assertThat(isDoorOpen(room, bothPlates)).isTrue();
+        assertThat(isOpen(room, bothPlates)).isTrue();
     }
 
     @Test
@@ -77,16 +88,31 @@ class RoomStateTest {
     }
 
     @Test
+    void gateWithTwoSourcesClosesOnlyForBoth() {
+        Room room = TestRooms.room(1, """
+                a@b
+                XG.
+                """, "aG", "bG");
+        RoomState state = new RoomState(room, 2);
+
+        play(state, "L", ".");
+        assertThat(isOpen(room, state)).isTrue();
+
+        play(state, ".", "R");
+        assertThat(isOpen(room, state)).isFalse();
+    }
+
+    @Test
     void secondPullReturnsTheLever() {
         Room room = TestRooms.room(0, "1@AX", "1A");
 
         RoomState pulledOnce = new RoomState(room, 1);
         play(pulledOnce, "L*");
-        assertThat(isDoorOpen(room, pulledOnce)).isTrue();
+        assertThat(isOpen(room, pulledOnce)).isTrue();
 
         RoomState pulledTwice = new RoomState(room, 1);
         play(pulledTwice, "L**");
-        assertThat(isDoorOpen(room, pulledTwice)).isFalse();
+        assertThat(isOpen(room, pulledTwice)).isFalse();
     }
 
     @Test
@@ -96,7 +122,7 @@ class RoomStateTest {
 
         play(state, "*");
 
-        assertThat(isDoorOpen(room, state)).isFalse();
+        assertThat(isOpen(room, state)).isFalse();
     }
 
     @Test
@@ -107,7 +133,7 @@ class RoomStateTest {
         play(state, "R");
 
         assertThat(state.heroes()).containsExactly(new Position(1, 0));
-        assertThat(isDoorOpen(room, state)).isTrue();
+        assertThat(isOpen(room, state)).isTrue();
     }
 
     @Test
@@ -137,16 +163,46 @@ class RoomStateTest {
     }
 
     @Test
+    void echoActsBeforeThePlayer() {
+        RoomState state = new RoomState(TestRooms.room(1, """
+                @o.
+                ..X
+                """), 2);
+
+        play(state, "DRRUD", "....R");
+
+        assertThat(state.heroes()).containsExactly(new Position(2, 1), new Position(1, 0));
+    }
+
+    @Test
+    void crateIsStoppedByAWallAClosedDoorAndBrokenIce() {
+        RoomState wall = new RoomState(TestRooms.room(0, "@o#X"), 1);
+        play(wall, "R");
+        assertThat(wall.heroes()).containsExactly(new Position(0, 0));
+
+        RoomState door = new RoomState(TestRooms.room(0, "@oAXa", "aA"), 1);
+        play(door, "R");
+        assertThat(door.heroes()).containsExactly(new Position(0, 0));
+
+        RoomState brokenIce = new RoomState(TestRooms.room(0, """
+                ~o.X
+                @...
+                """), 1);
+        play(brokenIce, "UDRRUL");
+        assertThat(brokenIce.heroes()).containsExactly(new Position(2, 0));
+    }
+
+    @Test
     void socketIgnoresHeroesAndReactsToACrate() {
         Room heroOnSocket = TestRooms.room(0, "@sAXo", "sA");
         RoomState hero = new RoomState(heroOnSocket, 1);
         play(hero, "R");
-        assertThat(isDoorOpen(heroOnSocket, hero)).isFalse();
+        assertThat(isOpen(heroOnSocket, hero)).isFalse();
 
         Room crateOnSocket = TestRooms.room(0, "@osAX", "sA");
         RoomState crate = new RoomState(crateOnSocket, 1);
         play(crate, "R");
-        assertThat(isDoorOpen(crateOnSocket, crate)).isTrue();
+        assertThat(isOpen(crateOnSocket, crate)).isTrue();
     }
 
     @Test
@@ -178,12 +234,12 @@ class RoomStateTest {
                 .forEach(state::step);
     }
 
-    private static boolean isDoorOpen(Room room, RoomState state) {
-        int door = room.objects().stream()
-                .filter(object -> object.kind() == ObjectKind.DOOR)
+    private static boolean isOpen(Room room, RoomState state) {
+        int barrier = room.objects().stream()
+                .filter(object -> object.kind().isBarrier())
                 .findFirst().orElseThrow().number();
         return state.objects().stream()
-                .filter(object -> object.number() == door)
+                .filter(object -> object.number() == barrier)
                 .findFirst().orElseThrow().active();
     }
 }
