@@ -27,6 +27,7 @@ export class RoomScreen {
     #openedHints;
     #actions = [];
     #isWaiting = false;
+    #isBusy = false;
     #cycle = null;
     #stopFilm = () => {};
     #onError;
@@ -38,7 +39,7 @@ export class RoomScreen {
         addEventListener("blur", () => this.#input.clear());
         byId("scene").addEventListener("mousemove", (event) => this.#explain(event));
         byId("scene").addEventListener("mouseleave", () => { byId("tooltip").hidden = true; });
-        byId("hint").addEventListener("click", () => this.#try(() => this.#openHint()));
+        byId("hint").addEventListener("click", () => this.#run(() => this.#openHint()));
         byId("sound").addEventListener("click", () => this.#toggleSound());
         this.#showSound();
     }
@@ -70,7 +71,7 @@ export class RoomScreen {
         const { id, cycle } = await api.enterRoom(this.#room.id);
         this.#gameId = id;
         this.#echoes = [];
-        this.#cycles = 1;
+        this.#cycles = 0;
         this.#prepare(cycle);
     }
 
@@ -82,7 +83,8 @@ export class RoomScreen {
         this.#frames = [snapshot];
         this.#input.clear();
         this.#scene.show(this.#room, snapshot);
-        this.#showTimeline((index) => this.#try(() => this.#removeEcho(index)));
+        this.#showTimeline((index) => this.#run(() =>
+            this.#changeEchoes(api.removeEcho(this.#gameId, index), () => this.#echoes.splice(index, 1))));
         const companions = this.#echoes.length === 0 ? "" : "Ехата тръгват заедно с теб. ";
         this.#say(`${companions}Тръгни със стрелките или натисни интервал, за да изчакаш.`);
         this.#isWaiting = true;
@@ -91,6 +93,7 @@ export class RoomScreen {
     async #play(firstKey) {
         const cycle = new AbortController();
         this.#cycle = cycle;
+        this.#cycles++;
         this.#input.press(firstKey);
         document.activeElement?.blur();
         this.#showTimeline();
@@ -99,8 +102,8 @@ export class RoomScreen {
         const isCurrent = () => this.#cycle === cycle;
         try {
             await playCycle({
+                room: this.#room,
                 gameId: this.#gameId,
-                stepMilliseconds: this.#stepMilliseconds,
                 input: this.#input,
                 signal: cycle.signal,
                 onStep: (key, snapshot) => isCurrent() && this.#showStep(key, snapshot),
@@ -155,17 +158,13 @@ export class RoomScreen {
     }
 
     async #changeEchoes(request, remember) {
-        this.#actions = [];
+        const room = this.#room;
         const snapshot = await request;
+        if (this.#room !== room) {
+            return; // The player has left meanwhile.
+        }
         remember();
-        this.#cycles++;
         sound.rewind();
-        this.#prepare(snapshot);
-    }
-
-    async #removeEcho(index) {
-        const snapshot = await api.removeEcho(this.#gameId, index);
-        this.#echoes.splice(index, 1);
         this.#prepare(snapshot);
     }
 
@@ -178,24 +177,12 @@ export class RoomScreen {
             : { label: "Към стаите", keys: ["Enter"], hint: "Enter", primary: true, run: () => { location.hash = ""; } };
         const cycles = this.#cycles === 1 ? "1 цикъл" : `${this.#cycles} цикъла`;
         this.#say(`Излезе! Трябваха ти ${cycles}.`, next, again);
-        const frames = this.#frames;
         this.#stopFilm = playFilm({
-            frames: [...Array(6).fill(frames.at(-1)), ...frames],
-            stepMilliseconds: this.#stepMilliseconds,
-            onStart: () => {},
-            onFrame: (frame) => {
-                this.#timeline.moveTo(frame.step);
-                if (frame.step === 0) {
-                    this.#scene.show(this.#room, frame);
-                } else {
-                    this.#scene.advance(frame);
-                }
-            },
+            scene: this.#scene,
+            room: this.#room,
+            frames: this.#frames,
+            onFrame: (frame) => this.#timeline.moveTo(frame.step),
         });
-    }
-
-    get #stepMilliseconds() {
-        return this.#room.cycleSeconds * 1000 / this.#room.stepsPerCycle;
     }
 
     #showTimeline(onRemove) {
@@ -207,7 +194,7 @@ export class RoomScreen {
         this.#isWaiting = false;
         byId("message").textContent = message;
         byId("actions").replaceChildren(...actions.map(({ label, hint, primary, run }) => element("button",
-            { className: primary ? "primary" : "quiet", onclick: () => this.#try(run) }, label, element("kbd", { textContent: hint }))));
+            { className: primary ? "primary" : "quiet", onclick: () => this.#run(run) }, label, element("kbd", { textContent: hint }))));
     }
 
     #keyDown(event) {
@@ -226,12 +213,22 @@ export class RoomScreen {
             return;
         }
         if (action) {
-            this.#try(action.run);
+            this.#run(action.run);
         } else if (this.#isWaiting) {
             this.#try(() => this.#play(event.code));
         } else {
             this.#input.press(event.code);
         }
+    }
+
+    /** Ignores a second click while the first one is still waiting for its answer. */
+    async #run(action) {
+        if (this.#isBusy) {
+            return;
+        }
+        this.#isBusy = true;
+        await this.#try(action);
+        this.#isBusy = false;
     }
 
     async #try(action) {

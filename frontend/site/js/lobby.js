@@ -71,10 +71,5 @@ async function showDemo() {
     scene ??= new Scene(byId("demo"));
     stopFilm();
     scene.show(room, frames[0]);
-    stopFilm = playFilm({
-        frames,
-        stepMilliseconds: room.cycleSeconds * 1000 / room.stepsPerCycle,
-        onStart: (frame) => scene.show(room, frame),
-        onFrame: (frame) => scene.advance(frame),
-    });
+    stopFilm = playFilm({ scene, room, frames });
 }

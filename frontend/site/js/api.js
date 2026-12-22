@@ -1,5 +1,7 @@
 /** The only file that knows the addresses of the backend. */
 
+const TIMEOUT_MILLISECONDS = 5000;
+
 export class ApiError extends Error {
     constructor(status, detail) {
         super(detail);
@@ -8,7 +10,7 @@ export class ApiError extends Error {
 }
 
 async function request(method, path) {
-    const response = await fetch(`/api${path}`, { method });
+    const response = await fetch(`/api${path}`, { method, signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS) });
     if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
         throw new ApiError(response.status, problem.detail ?? response.statusText);

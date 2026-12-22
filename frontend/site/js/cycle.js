@@ -1,14 +1,19 @@
 import { api } from "./api.js";
 
+/** How long the last picture of a film stays before the film starts again. */
+const PAUSE_STEPS = 6;
+
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+export const stepMilliseconds = (room) => room.cycleSeconds * 1000 / room.stepsPerCycle;
 
 /**
  * Plays the steps of one cycle in real time. Every step sends the current key to the backend,
  * which answers with the new state of the room.
  */
-export async function playCycle({ gameId, stepMilliseconds, input, onStep, signal }) {
+export async function playCycle({ room, gameId, input, onStep, signal }) {
     while (!signal.aborted) {
-        const nextStep = pause(stepMilliseconds);
+        const nextStep = pause(stepMilliseconds(room));
         const key = input.next();
         const snapshot = await api.step(gameId, key);
         onStep(key, snapshot);
@@ -19,17 +24,21 @@ export async function playCycle({ gameId, stepMilliseconds, input, onStep, signa
     }
 }
 
-/** Repeats finished steps like a film and returns a function that stops it. */
-export function playFilm({ frames, stepMilliseconds, onStart, onFrame }) {
-    const PAUSE_STEPS = 6;
-    let index = 0;
+/** Repeats a finished cycle like a film, beginning with a pause. Returns a function that stops it. */
+export function playFilm({ scene, room, frames, onFrame = () => {} }) {
+    let index = frames.length;
     const timer = setInterval(() => {
-        if (index === 0) {
-            onStart(frames[0]);
-        } else if (index < frames.length) {
-            onFrame(frames[index]);
-        }
+        const frame = frames[index];
         index = (index + 1) % (frames.length + PAUSE_STEPS);
-    }, stepMilliseconds);
+        if (!frame) {
+            return;
+        }
+        if (frame.step === 0) {
+            scene.show(room, frame);
+        } else {
+            scene.advance(frame);
+        }
+        onFrame(frame);
+    }, stepMilliseconds(room));
     return () => clearInterval(timer);
 }

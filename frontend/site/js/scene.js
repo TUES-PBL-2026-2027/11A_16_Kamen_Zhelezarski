@@ -1,8 +1,8 @@
 import { changesBetween, samePlace } from "./changes.js";
+import { stepMilliseconds } from "./cycle.js";
 import * as sprites from "./sprites.js";
 import { COLORS } from "./sprites.js";
 
-const STEP_MS = 250;
 const TRAIL_LENGTH = 14;
 /** How much of the outer wall is visible around the room, in cells. */
 const BORDER = 0.35;
@@ -19,6 +19,10 @@ export class Scene {
     #g;
     #lights = document.createElement("canvas");
     #room = null;
+    #kinds = new Map();
+    #walls = new Set();
+    #signs = new Map();
+    #sources = new Map();
     #before;
     #now;
     #changedAt = 0;
@@ -81,11 +85,6 @@ export class Scene {
         const found = this.#now?.objects.find((object) => samePlace(object.position, cell));
         return found && this.#kinds.get(found.number);
     }
-
-    #kinds = new Map();
-    #walls = new Set();
-    #signs = new Map();
-    #sources = new Map();
 
     #describeRoom() {
         const { objects, links } = this.#room;
@@ -195,7 +194,7 @@ export class Scene {
     }
 
     #progress() {
-        return Math.min(1, (performance.now() - this.#changedAt) / STEP_MS);
+        return Math.min(1, (performance.now() - this.#changedAt) / stepMilliseconds(this.#room));
     }
 
     #between(from, to) {
