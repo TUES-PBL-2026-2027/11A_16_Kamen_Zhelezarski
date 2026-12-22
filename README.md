@@ -34,13 +34,13 @@ cp .env.example .env        # и смени паролата вътре
 docker compose up --build --wait
 ```
 
-Играта е на <http://localhost:8080>. Спира се с `docker compose down`, а напредъкът остава.
+Играта е на <http://localhost:8080>. Спира се с `docker compose down`, а напредъкът остава. PostgreSQL запомня паролата от първото пускане. Ако после я смениш, започни с празна база: `docker compose down --volumes`.
 
 Тестовете искат Java 21 и нищо друго, защото сами пускат временна PostgreSQL:
 
 ```bash
 cd backend
-./mvnw verify
+./mvnw verify               # в PowerShell: .\mvnw verify
 ```
 
 ## Как е направена
