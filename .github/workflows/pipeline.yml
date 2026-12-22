@@ -86,11 +86,11 @@ jobs:
           --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=$env:REGISTRY_TOKEN
           --dry-run=client --output yaml | kubectl apply -f -
       - run: kubectl apply -f k8s/database.yaml
+      - run: kubectl rollout status statefulset/database --namespace echo12 --timeout 180s
       - name: Deploy the images built from this commit
         run: >
           Get-Content k8s/backend.yaml, k8s/frontend.yaml
           | ForEach-Object { $_ -replace ':latest$', ':${{ github.sha }}' }
           | kubectl apply -f -
-      - run: kubectl rollout status statefulset/database --namespace echo12 --timeout 180s
       - run: kubectl rollout status deployment/backend --namespace echo12 --timeout 180s
       - run: kubectl rollout status deployment/frontend --namespace echo12 --timeout 180s
