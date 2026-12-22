@@ -2,18 +2,64 @@
 <html lang="bg">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="description" content="4D пъзел игра: решаваш стаи за бягство заедно с предишните си версии.">
     <title>ECHO/12</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="fonts/fonts.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>ECHO/12</h1>
-    <ul id="rooms"></ul>
-    <script type="module">
-        const rooms = await (await fetch("/api/rooms")).json();
-        document.querySelector("#rooms").replaceChildren(...rooms.map(room => {
-            const item = document.createElement("li");
-            item.textContent = room.title;
-            return item;
-        }));
-    </script>
+    <main id="lobby" hidden>
+        <section class="poster">
+            <div class="poster-text">
+                <h1>ECHO/12</h1>
+                <p class="lead">Имаш 12 секунди. После времето се връща, а предишното ти аз повтаря всичко, което си направил.</p>
+                <p>Мини през 10 стаи в отбор със себе си.</p>
+                <button id="play" class="primary"></button>
+            </div>
+            <canvas id="demo" aria-label="Едно ехо държи плочата, докато играчът минава през отворената врата"></canvas>
+        </section>
+        <section class="rooms" aria-labelledby="rooms-title">
+            <header>
+                <h2 id="rooms-title">Стаи</h2>
+                <p id="progress"></p>
+            </header>
+            <ol id="room-list"></ol>
+        </section>
+    </main>
+
+    <main id="room" hidden>
+        <header class="room-header">
+            <a class="back" href="#">Стаи</a>
+            <h1 id="room-title"></h1>
+            <p id="room-goal"></p>
+            <button id="sound" class="quiet" aria-pressed="true">Звук</button>
+        </header>
+
+        <section class="stage">
+            <canvas id="scene" aria-label="Стаята, видяна отгоре"></canvas>
+            <p id="tooltip" hidden></p>
+        </section>
+
+        <aside>
+            <h2>В тази стая</h2>
+            <dl id="legend"></dl>
+            <h2>Подсказки</h2>
+            <ol id="hints"></ol>
+            <button id="hint" class="quiet"></button>
+        </aside>
+
+        <section class="console">
+            <div class="message">
+                <p id="message" role="status"></p>
+                <div id="actions"></div>
+            </div>
+            <div id="timeline"></div>
+        </section>
+    </main>
+
+    <p id="error" role="alert" hidden></p>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
