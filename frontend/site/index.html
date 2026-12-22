@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="bg">
+<head>
+    <meta charset="utf-8">
+    <title>ECHO/12</title>
+</head>
+<body>
+    <h1>ECHO/12</h1>
+    <ul id="rooms"></ul>
+    <script type="module">
+        const rooms = await (await fetch("/api/rooms")).json();
+        document.querySelector("#rooms").replaceChildren(...rooms.map(room => {
+            const item = document.createElement("li");
+            item.textContent = room.title;
+            return item;
+        }));
+    </script>
+</body>
+</html>

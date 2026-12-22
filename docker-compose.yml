@@ -1,0 +1,46 @@
+name: echo12
+
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: echo12
+      POSTGRES_USER: echo12
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+    volumes:
+      - database-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U echo12"]
+      interval: 3s
+      retries: 20
+
+  backend:
+    build: backend
+    environment:
+      DB_HOST: database
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks: [data, web]
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/readiness"]
+      interval: 3s
+      retries: 30
+
+  frontend:
+    build: frontend
+    ports:
+      - "8080:8080"
+    networks: [web]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  data:
+  web:
+
+volumes:
+  database-data:
