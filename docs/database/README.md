@@ -1,6 +1,6 @@
 # ECHO/12 · Модел на базата данни
 
-[PDF за предаване](../../output/pdf/ECHO-12-Data-Model.pdf) · [PostgreSQL схема](schema.sql) · [Архитектура](../architecture.md)
+[PDF за предаване](../../output/pdf/ECHO-12-Data-Model.pdf) · [PostgreSQL схема](../../backend/src/main/resources/db/migration/V1__create_schema.sql) · [Архитектура](../architecture.md)
 
 PostgreSQL пази началното разположение на всяка стая, целта, подсказките и преминатите стаи. Временните позиции, състоянията на механизмите и записите на ехата се обработват от Java в паметта. Моделът предвижда напредък за един играч в една база.
 

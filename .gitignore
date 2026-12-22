@@ -1,6 +1,5 @@
-/target/
-/.idea/
-/.vscode/
+target/
+.idea/
+.vscode/
 *.iml
-*.class
-/.env
+.env
