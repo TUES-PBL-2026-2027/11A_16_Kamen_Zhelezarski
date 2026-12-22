@@ -150,7 +150,7 @@ export class RoomScreen {
             label: "Отхвърли", keys: ["KeyR", "Escape"], hint: "R",
             run: () => this.#changeEchoes(api.startCycle(this.#gameId), () => {}),
         };
-        this.#say(timeIsUp ? "12-те секунди изтекоха. Какво да стане със записа?" : "Какво да стане със записа?",
+        this.#say(timeIsUp ? "Времето изтече. Какво да стане със записа?" : "Какво да стане със записа?",
             ...(isFull ? [] : [keep]), ...replace, discard);
     }
 
@@ -177,7 +177,7 @@ export class RoomScreen {
             ? { label: "Следваща стая", keys: ["Enter"], hint: "Enter", primary: true, run: () => { location.hash = this.#nextRoomId; } }
             : { label: "Към стаите", keys: ["Enter"], hint: "Enter", primary: true, run: () => { location.hash = ""; } };
         const cycles = this.#cycles === 1 ? "1 цикъл" : `${this.#cycles} цикъла`;
-        this.#say(`Излезе! Трябваха ти ${cycles}. Ето как изглеждаше.`, next, again);
+        this.#say(`Излезе! Трябваха ти ${cycles}.`, next, again);
         const frames = this.#frames;
         this.#stopFilm = playFilm({
             frames: [...Array(6).fill(frames.at(-1)), ...frames],
