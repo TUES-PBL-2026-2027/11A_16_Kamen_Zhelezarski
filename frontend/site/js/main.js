@@ -23,7 +23,7 @@ function showError(error) {
 /** The address holds the open room, for example #3, so that refreshing the page stays in it. */
 async function openAddress() {
     closeLobby();
-    room.close();
+    await room.close();
     const roomId = Number(location.hash.slice(1));
     try {
         await (roomId ? room.open(roomId) : openLobby());

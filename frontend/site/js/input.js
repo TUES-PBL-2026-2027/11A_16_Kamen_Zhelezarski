@@ -6,10 +6,13 @@ const KEYS = {
     Space: "INTERACT",
 };
 
+/** A quick "lever, then left" fits here. More would keep the hero walking after the player has stopped. */
+const MAX_TAPS = 2;
+
 /** Remembers which key should be used for the next step. */
 export class Input {
     #held = [];
-    #tapped = null;
+    #taps = [];
 
     static knows(code) {
         return code in KEYS;
@@ -17,7 +20,9 @@ export class Input {
 
     press(code) {
         const key = KEYS[code];
-        this.#tapped = key;
+        if (this.#taps.length < MAX_TAPS) {
+            this.#taps.push(key);
+        }
         // A held arrow keeps walking, but a held lever key must not pull twice.
         if (key !== "INTERACT" && !this.#held.includes(key)) {
             this.#held.push(key);
@@ -30,12 +35,10 @@ export class Input {
 
     clear() {
         this.#held = [];
-        this.#tapped = null;
+        this.#taps = [];
     }
 
     next() {
-        const key = this.#tapped ?? this.#held.at(-1) ?? "WAIT";
-        this.#tapped = null;
-        return key;
+        return this.#taps.shift() ?? this.#held.at(-1) ?? "WAIT";
     }
 }

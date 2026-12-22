@@ -3,7 +3,11 @@ import { api } from "./api.js";
 /** How long the last picture of a film stays before the film starts again. */
 const PAUSE_STEPS = 6;
 
-const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+/** Waits, but not after the cycle has been stopped. */
+const pause = (milliseconds, signal) => new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+    signal.addEventListener("abort", resolve, { once: true });
+});
 
 export const stepMilliseconds = (room) => room.cycleSeconds * 1000 / room.stepsPerCycle;
 
@@ -13,7 +17,7 @@ export const stepMilliseconds = (room) => room.cycleSeconds * 1000 / room.stepsP
  */
 export async function playCycle({ room, gameId, input, onStep, signal }) {
     while (!signal.aborted) {
-        const nextStep = pause(stepMilliseconds(room));
+        const nextStep = pause(stepMilliseconds(room), signal);
         const key = input.next();
         const snapshot = await api.step(gameId, key);
         onStep(key, snapshot);

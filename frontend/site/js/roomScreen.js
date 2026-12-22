@@ -27,7 +27,7 @@ export class RoomScreen {
     #openedHints;
     #actions = [];
     #isWaiting = false;
-    #isBusy = false;
+    #pending = null;
     #cycle = null;
     #stopFilm = () => {};
     #onError;
@@ -59,9 +59,11 @@ export class RoomScreen {
         byId("room").hidden = false;
     }
 
-    close() {
+    /** Waits for the last answer, so that it cannot arrive when another room is open. */
+    async close() {
         this.#cycle?.abort();
         this.#cycle = null;
+        await this.#pending;
         this.#stopFilm();
         this.#room = null;
         byId("room").hidden = true;
@@ -134,6 +136,8 @@ export class RoomScreen {
         this.#cycle = null;
         if (last.solved) {
             this.#win();
+        } else if (this.#recording.length === 0) {
+            this.#prepare(last);
         } else {
             this.#askAboutRecording(last.over);
         }
@@ -158,11 +162,7 @@ export class RoomScreen {
     }
 
     async #changeEchoes(request, remember) {
-        const room = this.#room;
         const snapshot = await request;
-        if (this.#room !== room) {
-            return; // The player has left meanwhile.
-        }
         remember();
         sound.rewind();
         this.#prepare(snapshot);
@@ -199,7 +199,7 @@ export class RoomScreen {
 
     #keyDown(event) {
         const isForButton = ["Enter", "Space"].includes(event.code) && event.target.matches?.("button:focus-visible, a:focus-visible");
-        if (!this.#room || event.ctrlKey || event.metaKey || event.altKey || isForButton) {
+        if (!this.#room || this.#pending || event.ctrlKey || event.metaKey || event.altKey || isForButton) {
             return;
         }
         const action = this.#actions.find(({ keys }) => keys.includes(event.code));
@@ -222,13 +222,8 @@ export class RoomScreen {
     }
 
     /** Ignores a second click while the first one is still waiting for its answer. */
-    async #run(action) {
-        if (this.#isBusy) {
-            return;
-        }
-        this.#isBusy = true;
-        await this.#try(action);
-        this.#isBusy = false;
+    #run(action) {
+        this.#pending ??= this.#try(action).finally(() => { this.#pending = null; });
     }
 
     async #try(action) {
