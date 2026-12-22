@@ -27,6 +27,8 @@ spec:
       labels:
         app: backend
     spec:
+      imagePullSecrets:
+        - name: ghcr
       containers:
         - name: backend
           image: ghcr.io/tues-pbl-2026-2027/echo12-backend:latest

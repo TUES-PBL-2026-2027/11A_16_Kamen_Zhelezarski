@@ -67,6 +67,7 @@ jobs:
       packages: read
     env:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      REGISTRY_TOKEN: ${{ github.token }}
     defaults:
       run:
         shell: pwsh
@@ -78,6 +79,11 @@ jobs:
         run: >
           kubectl create secret generic echo12-secret --namespace echo12
           --from-literal=DB_PASSWORD=$env:DB_PASSWORD
+          --dry-run=client --output yaml | kubectl apply -f -
+      - name: Let the cluster pull the images while this job runs
+        run: >
+          kubectl create secret docker-registry ghcr --namespace echo12
+          --docker-server=ghcr.io --docker-username=${{ github.actor }} --docker-password=$env:REGISTRY_TOKEN
           --dry-run=client --output yaml | kubectl apply -f -
       - run: kubectl apply -f k8s/database.yaml
       - name: Deploy the images built from this commit
